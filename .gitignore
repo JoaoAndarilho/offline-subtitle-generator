@@ -1,0 +1,40 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Vídeos, áudios e legendas (conteúdo pessoal ou protegido por direitos autorais)
+*.mkv
+*.mp4
+*.avi
+*.mov
+*.wmv
+*.webm
+*.m4v
+*.ts
+*.flv
+*.mp3
+*.m4a
+*.wav
+*.aac
+*.flac
+*.srt
+*.txt
+!requirements.txt
+
+# Modelos e downloads parciais
+*.bin
+*.part
+*.exe
+
+# Arquivos do projeto de referência (sem licença: não são redistribuídos aqui)
+# https://github.com/shuantsu-zz/srt_extract
+/01.extract_srt.py
+/02.clear_srt.py
+/03.bulk_extract.py
+/thumb.png
+
+# Configuração local
+.claude/
+.vscode/
+.env
