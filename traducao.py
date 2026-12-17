@@ -39,8 +39,21 @@ _VERBOS_TU = {
     "colocas": "coloca", "tocas": "toca", "trabalhas": "trabalha", "confía": "confia",
     "acreditas": "acredita", "entendes": "entende", "percebes": "entende",
     "tu": "você", "teu": "seu", "tua": "sua", "teus": "seus", "tuas": "suas",
-    "contigo": "com você", "equipa": "equipe", "autocarro": "ônibus",
-    "comboio": "trem", "telemóvel": "celular", "casa de banho": "banheiro",
+    "contigo": "com você",
+    "ouves": "ouve", "vens": "vem", "dás": "dá", "chegas": "chega", "esperas": "espera",
+    "ouviste": "ouviu", "mataste": "matou", "vieste": "veio", "ficaste": "ficou",
+    "chegaste": "chegou", "deixaste": "deixou", "encontraste": "encontrou",
+    "estiveste": "esteve", "pudeste": "pôde", "quiseste": "quis", "soubeste": "soube",
+    # vocabulário (só trocas que mantêm o gênero)
+    "equipa": "equipe", "equipas": "equipes", "autocarro": "ônibus", "autocarros": "ônibus",
+    "comboio": "trem", "comboios": "trens", "telemóvel": "celular", "telemóveis": "celulares",
+    "camião": "caminhão", "camiões": "caminhões", "miúdo": "menino", "miúda": "menina",
+    "miúdos": "meninos", "miúdas": "meninas", "rapariga": "garota", "raparigas": "garotas",
+    "fixe": "legal", "fixes": "legais", "duche": "banho", "ficheiro": "arquivo",
+    "ficheiros": "arquivos", "pequeno-almoço": "café da manhã", "guarda-redes": "goleiro",
+    "golo": "gol", "golos": "gols", "facto": "fato", "factos": "fatos",
+    "contacto": "contato", "contactos": "contatos", "registo": "registro",
+    "registos": "registros",
 }
 _RX_TU = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _VERBOS_TU), key=len, reverse=True))
                     + r")\b", re.IGNORECASE)
@@ -52,10 +65,13 @@ def _troca_tu(m):
     return novo[0].upper() + novo[1:] if orig[0].isupper() else novo
 
 
+def _para_gerundio(verbo):
+    fim = {"ar": "ando", "er": "endo", "ir": "indo", "or": "ondo", "ôr": "ondo"}
+    return verbo[:-2] + fim[verbo[-2:].lower()]
+
+
 def _gerundio(m):
-    verbo = m.group(3)
-    fim = {"ar": "ando", "er": "endo", "ir": "indo", "or": "ondo"}[verbo[-2:]]
-    return f"{m.group(1)} {verbo[:-2]}{fim}{m.group(2) or ''}"
+    return f"{m.group(1)} {_para_gerundio(m.group(3))}{m.group(2) or ''}"
 
 
 def _proclise(m):
@@ -66,25 +82,58 @@ def _proclise(m):
     return f"{pron} {verbo}"
 
 
+def _banheiro(m):
+    """'à casa de banho' -> 'ao banheiro' (o gênero muda)."""
+    artigo = {"a": "o", "à": "ao", "na": "no", "da": "do", "uma": "um", "numa": "num",
+              "pela": "pelo"}
+    orig = m.group(1)
+    if not orig:
+        return "banheiro"
+    novo = artigo[orig.lower()]
+    return (novo[0].upper() + novo[1:] if orig[0].isupper() else novo) + " banheiro"
+
+
+# "Senta-te" -> "Sente-se"
+_IMPERATIVOS = {"senta": "sente", "cala": "cale", "levanta": "levante",
+                "acalma": "acalme", "afasta": "afaste", "despacha": "apresse"}
+
+
+def _imperativo(m):
+    novo = _IMPERATIVOS[m.group(1).lower()] + "-se"
+    return novo[0].upper() + novo[1:] if m.group(1)[0].isupper() else novo
+
+
+_ESTAR = (r"(estou|está|estás|estamos|estão|estava|estavas|estavam|estávamos|estar|estive|esteve"
+          r"|estiveram|estarei|estará|estaremos|estarão|esteja|estejam)")
+# Infinitivo depois de "a"; exclui substantivos ("está a mulher", "está a colher").
+_INFINITIVO = r"((?!(?:mulher|colher|par|lugar|mar|ar)\b)\w+(?:ar|er|ir)|(?:\w*p)[oô]r)"
+
 _REGRAS_PTBR = [
     # limpeza de artefatos do modelo
     (re.compile(r"^\s*-\s*"), ""),
     (re.compile(r"\s+([.,!?…;:])"), r"\1"),
     # expressões
+    (re.compile(r"\b(?:(a|à|na|da|uma|numa|pela) )?casa[ -]de[ -]banhos?\b", re.IGNORECASE),
+     _banheiro),
+    (re.compile(r"\b(" + "|".join(_IMPERATIVOS) + r")-te\b", re.IGNORECASE), _imperativo),
+    (re.compile(r"\b([Ff]al\w+) consigo\b"), r"\1 com você"),
+    # "quando chegares" -> "quando chegar"
+    (re.compile(r"\b(quando|se) (?!mulheres\b)(\w+[aeií]r)es\b", re.IGNORECASE), r"\1 \2"),
     (re.compile(r"\b([Nn])ão te preocupes\b"), r"\1ão se preocupe"),
     (re.compile(r"\b([Nn])ão te preocupe\b"), r"\1ão se preocupe"),
     (re.compile(r"\b(tenho|tem|temos|têm|tinha|tinham|terá|teria) de\b", re.IGNORECASE), r"\1 que"),
+    # "estou-te a falar" -> "estou te falando"
+    (re.compile(r"\b" + _ESTAR + r"-(me|te) a " + _INFINITIVO + r"\b", re.IGNORECASE),
+     lambda m: f"{m.group(1)} {m.group(2)} " + _para_gerundio(m.group(3))),
+    # "estou a fazer" / "está aqui a fazer" -> "estou fazendo" / "está fazendo aqui"
+    (re.compile(r"\b" + _ESTAR + r"( aqui| ali| lá)? a " + _INFINITIVO + r"\b", re.IGNORECASE),
+     _gerundio),
     (re.compile(r"\b(\w+)-(me|te)\b"), _proclise),
     (re.compile(r"\b(de|para|a) ti\b"), r"\1 você"),
     (re.compile(r"\bA minha\b"), "Minha"),
     (re.compile(r"\bO meu\b"), "Meu"),
     (re.compile(r"\bAs minhas\b"), "Minhas"),
     (re.compile(r"\bOs meus\b"), "Meus"),
-    # "estou a fazer" / "está aqui a fazer" -> "estou fazendo" / "está fazendo aqui"
-    (re.compile(r"\b(estou|está|estamos|estão|estava|estavam|estávamos|estar|estive|esteve"
-                r"|estiveram|estarei|estará|estaremos|estarão|esteja|estejam)"
-                r"( aqui| ali| lá)? a (\w+(?:ar|er|ir|or))\b", re.IGNORECASE),
-     _gerundio),
 ]
 
 
@@ -93,6 +142,27 @@ def ajustar_ptbr(texto: str) -> str:
     for rx, sub in _REGRAS_PTBR:
         texto = rx.sub(sub, texto)
     return texto
+
+
+# Marcas de português europeu na saída crua do modelo. As frases que as contêm
+# são traduzidas de novo com essas formas proibidas: o modelo então escolhe a
+# forma brasileira já com a concordância certa, o que a troca de palavras não faz.
+_RX_PTPT = re.compile(
+    _RX_TU.pattern
+    + r"|\bcasa[ -]de[ -]banhos?\b|\becrãs?\b|\b(?:[mts]eu|vestir o) fato\b"
+    + r"|\b(?:um|o|de|quer|queres|comer) gelados?\b"
+    + r"|\b" + _ESTAR + r"(?:-\w+)?(?: aqui| ali| lá)? a " + _INFINITIVO + r"\b",
+    re.IGNORECASE)
+
+_PROIBIDAS = [p for p in _VERBOS_TU if p != "tu"] + [  # "tu" também inicia "tubarão"
+    "casa de banho", "casa-de-banho", "ecrã", "fato", "gelado", "gelados",
+    "estou a", "está a", "estamos a", "estão a", "estava a", "estavam a",
+]
+
+
+def _marcas_ptpt(texto):
+    return sum(1 for _ in _RX_PTPT.finditer(texto))
+
 
 FIM_FRASE = tuple('.?!…"♪')
 TAMANHO_LOTE = 16
@@ -123,13 +193,27 @@ class Tradutor:
         self.sp = spm.SentencePieceProcessor(model_file=f"{pasta}/sentencepiece.bpe.model")
         self.modelo = ctranslate2.Translator(pasta, device="cpu", compute_type="int8")
 
-    def traduzir_textos(self, textos, origem="en"):
+        self.proibidas = [self.sp.encode(f, out_type=str)
+                          for p in _PROIBIDAS for f in (p, p[0].upper() + p[1:])]
+
+    def _gerar(self, textos, origem, proibidas=None):
         cod = IDIOMAS_NLLB.get(origem, "eng_Latn")
         src = [[cod] + self.sp.encode(txt, out_type=str) + ["</s>"] for txt in textos]
         res = self.modelo.translate_batch(
             src, target_prefix=[[DESTINO]] * len(src), beam_size=4,
-            max_decoding_length=256, repetition_penalty=1.1)
-        return [ajustar_ptbr(self.sp.decode(r.hypotheses[0][1:]).strip()) for r in res]
+            max_decoding_length=256, repetition_penalty=1.1,
+            suppress_sequences=proibidas)
+        return [self.sp.decode(r.hypotheses[0][1:]).strip() for r in res]
+
+    def traduzir_textos(self, textos, origem="en"):
+        saida = self._gerar(textos, origem)
+        refazer = [i for i, txt in enumerate(saida) if _marcas_ptpt(txt)]
+        if refazer:
+            novas = self._gerar([textos[i] for i in refazer], origem, self.proibidas)
+            for i, nova in zip(refazer, novas):
+                if nova and _marcas_ptpt(nova) < _marcas_ptpt(saida[i]):
+                    saida[i] = nova
+        return [ajustar_ptbr(txt) for txt in saida]
 
     def traduzir_legendas(self, legendas, origem="en", progresso=None, cancelar=None):
         """Traduz frases inteiras (que podem ocupar várias legendas) e
