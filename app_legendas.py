@@ -6,6 +6,7 @@ computador. Nenhuma API externa, nenhum token, nenhum custo. A internet só é
 usada uma única vez, para baixar o modelo escolhido (se ainda não existir).
 
 Executar:  .venv\\Scripts\\pythonw.exe app_legendas.py   (ou app_legendas.bat)
+  macOS:   .venv/bin/python app_legendas.py              (ou app_legendas.command)
 """
 import queue
 import subprocess
@@ -18,6 +19,13 @@ from tkinter import filedialog, messagebox, ttk
 import gerar_legenda as motor
 import textos
 from textos import t
+
+if sys.platform == "win32":
+    FONTE_LOG = ("Consolas", 9)
+elif sys.platform == "darwin":
+    FONTE_LOG = ("Menlo", 11)
+else:
+    FONTE_LOG = "TkFixedFont"
 
 IDIOMAS = [
     ("Detectar automaticamente", None),
@@ -183,7 +191,7 @@ class App(tk.Tk):
         frm_log = self._fixo(ttk.LabelFrame(self), "Registro")
         frm_log.grid(row=4, column=0, sticky="ew", **pad)
         self.log_txt = tk.Text(frm_log, height=6, width=40, state="disabled", wrap="word",
-                               font=("Consolas", 9))
+                               font=FONTE_LOG)
         sb_log = ttk.Scrollbar(frm_log, orient="vertical", command=self.log_txt.yview)
         self.log_txt.configure(yscrollcommand=sb_log.set)
         sb_log.pack(side="right", fill="y", pady=6, padx=(0, 6))
@@ -286,8 +294,13 @@ class App(tk.Tk):
         sel = self.tree.selection() or list(self.itens)
         if sel:
             p = self.itens[sel[0]]
-            subprocess.Popen(["explorer", "/select,", str(p.with_suffix(".srt")
-                              if p.with_suffix(".srt").exists() else p)])
+            alvo = str(p.with_suffix(".srt") if p.with_suffix(".srt").exists() else p)
+            if sys.platform == "win32":
+                subprocess.Popen(["explorer", "/select,", alvo])
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", "-R", alvo])  # mostra o arquivo no Finder
+            else:
+                subprocess.Popen(["xdg-open", str(p.parent if p.is_file() else p)])
 
     # ------------------------------------------------------------------ execução
     def _set_rodando(self, rodando):

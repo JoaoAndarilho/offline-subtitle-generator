@@ -1,0 +1,3 @@
+# Scripts do macOS precisam de quebra de linha Unix; os do Windows, CRLF.
+*.command text eol=lf
+*.bat     text eol=crlf

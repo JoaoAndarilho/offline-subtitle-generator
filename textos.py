@@ -7,10 +7,25 @@ texto aparece em português.
 """
 import json
 import os
+import sys
 from pathlib import Path
 
 IDIOMAS_UI = {"pt": "Português", "en": "English"}
-ARQ_CONFIG = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "GeradorLegendas" / "config.json"
+
+
+def _pasta_dados():
+    """Pasta do app fora de pastas sincronizadas (OneDrive/iCloud): config e modelos."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return base / "GeradorLegendas"
+
+
+PASTA_DADOS = _pasta_dados()
+ARQ_CONFIG = PASTA_DADOS / "config.json"
 
 EN = {
     # janela

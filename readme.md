@@ -2,7 +2,7 @@
 
 ![Subtitle Generator: English interface](docs/screenshot-en.png)
 
-> **English:** a Windows desktop app that creates `.srt` subtitles from the audio of your videos and can
+> **English:** a desktop app for Windows and macOS (Apple Silicon or Intel) that creates `.srt` subtitles from the audio of your videos and can
 > translate them to Brazilian Portuguese. Everything runs locally on the CPU: no external API, no tokens.
 > The interface is available in English and Portuguese.
 
@@ -10,14 +10,30 @@ Gera arquivos `.srt` a partir do **áudio** dos vídeos, usando reconhecimento d
 ([faster-whisper](https://github.com/SYSTRAN/faster-whisper)), totalmente offline.
 Funciona mesmo em vídeos que não têm nenhuma legenda embutida.
 
+Funciona no **Windows** e no **macOS** (Apple Silicon M1/M2/M3/M4 ou Intel; macOS 12 ou mais novo).
+
 ### Instalação (uma vez)
 
 Requer **Python 3.10+**.
+
+**Windows:**
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+**macOS:**
+
+1. Instale o Python pelo [python.org](https://www.python.org/downloads/macos/) (já vem com o Tk, usado
+   pela janela). Pelo Homebrew também serve: `brew install python@3.12 python-tk@3.12`.
+   O `python3` que já vem com o macOS não serve.
+2. Dê dois cliques em **`instalar_mac.command`**. Ele cria o ambiente em
+   `~/Library/Application Support/GeradorLegendas/venv` (fora da pasta do projeto) e instala as dependências.
+
+> Se o macOS bloquear o arquivo ("desenvolvedor não identificado"), clique nele com o botão direito →
+> **Abrir** → **Abrir**. Isso só é preciso na primeira vez. Se ele abrir como texto, rode no Terminal, dentro da pasta:
+> `chmod +x *.command`.
 
 Na primeira execução o modelo escolhido é baixado (o `small` tem ~500 MB).
 
@@ -25,7 +41,8 @@ Na primeira execução o modelo escolhido é baixado (o `small` tem ~500 MB).
 
 Tudo roda na CPU do seu computador: nenhuma API, nenhum token, nenhum custo.
 A internet é usada **apenas uma vez por modelo**, para baixá-lo (fica em
-`%LOCALAPPDATA%\GeradorLegendas\modelos`, fora do OneDrive). Depois disso o app usa
+`%LOCALAPPDATA%\GeradorLegendas\modelos` no Windows e em
+`~/Library/Application Support/GeradorLegendas/modelos` no macOS, fora do OneDrive/iCloud). Depois disso o app usa
 sempre a cópia local. O download mostra o progresso, tenta de novo sozinho se o
 servidor recusar (erro 429) e continua de onde parou se a conexão cair.
 
@@ -43,7 +60,8 @@ Também é possível **só traduzir** um `.srt` que você já tenha.
 
 ### App (janela)
 
-Dê dois cliques em **`app_legendas.bat`** (ou arraste vídeos/pastas para cima dele).
+- **Windows:** dois cliques em **`app_legendas.bat`** (ou arraste vídeos/pastas para cima dele).
+- **macOS:** dois cliques em **`app_legendas.command`**. Os vídeos são adicionados pelos botões da janela.
 
 A interface está disponível em **português e inglês**: escolha em *Idioma / Language*, no
 canto superior direito. A escolha fica salva. Os textos ficam em `textos.py`.
@@ -55,8 +73,10 @@ canto superior direito. A escolha fica salva. Os textos ficam em `textos.py`.
 
 ### Linha de comando
 
-- **Arrastar e soltar:** arraste vídeos (ou uma pasta) para cima de `gerar_legenda.bat`.
-- **Terminal:**
+- **Arrastar e soltar (Windows):** arraste vídeos (ou uma pasta) para cima de `gerar_legenda.bat`.
+- **macOS:** dois cliques em `gerar_legenda.command` e arraste os vídeos para a janela do Terminal.
+- **Terminal:** no Windows use os comandos abaixo; no macOS, troque `.\.venv\Scripts\python.exe` por
+  `./gerar_legenda.command` (por exemplo, `./gerar_legenda.command video.mkv --traduzir`).
 
 ```powershell
 .\.venv\Scripts\python.exe gerar_legenda.py "video.mkv"

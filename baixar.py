@@ -5,7 +5,8 @@ Evita a API de listagem do Hub (que tem limite baixo para acesso anônimo e
 causava "429 Too Many Requests"), tenta de novo automaticamente, retoma
 downloads interrompidos e informa o progresso.
 
-Os modelos ficam em %LOCALAPPDATA%\\GeradorLegendas\\modelos (fora do OneDrive).
+Os modelos ficam em %LOCALAPPDATA%\\GeradorLegendas\\modelos no Windows e em
+~/Library/Application Support/GeradorLegendas/modelos no macOS.
 """
 import os
 import time
@@ -13,9 +14,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from textos import t
+from textos import PASTA_DADOS, t
 
-PASTA_MODELOS = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "GeradorLegendas" / "modelos"
+PASTA_MODELOS = PASTA_DADOS / "modelos"
 URL = "https://huggingface.co/{repo}/resolve/main/{arquivo}"
 MARCA_COMPLETO = ".completo"
 TENTATIVAS = 8
